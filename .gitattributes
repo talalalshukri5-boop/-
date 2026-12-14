@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.sh text eol=lf
+overlay/usr/local/bin/* text eol=lf
+overlay/etc/local.d/* text eol=lf

@@ -1,0 +1,84 @@
+# --- base / services ---
+eudev
+udev-init-scripts
+dbus
+elogind
+polkit
+doas
+kmod
+# --- Xorg + GPU drivers (any card) ---
+xorg-server
+xf86-input-libinput
+xf86-video-vesa
+xf86-video-fbdev
+xf86-video-amdgpu
+xf86-video-ati
+xf86-video-nouveau
+xf86-video-vmware
+xf86-video-qxl
+mesa-dri-gallium
+mesa-egl
+mesa-gl
+mesa-gles
+mesa-gbm
+xkeyboard-config
+setxkbmap
+# --- firmware ---
+linux-firmware-intel
+linux-firmware-i915
+linux-firmware-amdgpu
+linux-firmware-radeon
+linux-firmware-nvidia
+linux-firmware-rtl_nic
+# --- network ---
+networkmanager
+network-manager-applet
+wpa_supplicant
+# --- desktop (Windows 11 style: openbox + tint2 + rofi) ---
+lightdm
+lightdm-gtk-greeter
+openbox
+tint2
+rofi
+feh
+pcmanfm
+adwaita-icon-theme
+# --- apps ---
+mousepad
+xfce4-terminal
+galculator
+htop
+nano
+# --- Wine ---
+wine
+cabextract
+unzip
+# --- Waydroid (Android apps) ---
+waydroid
+waydroid-openrc
+cage
+nftables
+iptables
+# --- fonts (incl. Arabic) ---
+font-dejavu
+font-noto-arabic
+# --- HP EliteBook 745 G2 (AMD Kaveri APU + Broadcom) ---
+linux-firmware-brcm
+amd-ucode
+pciutils
+usbutils
+iw
+lm-sensors
+acpid
+acpid-openrc
+tlp
+tlp-openrc
+brightnessctl
+bluez
+bluez-openrc
+blueman
+alsa-utils
+alsa-utils-openrc
+pulseaudio
+pulseaudio-alsa
+pavucontrol
