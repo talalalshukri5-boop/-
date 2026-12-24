@@ -1,5 +1,4 @@
-
-name: Build and Upload LiteOS ISO
+name: iso
 
 on:
   workflow_dispatch:
@@ -11,53 +10,32 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-
     steps:
-      - name: Checkout LiteOS
+      - name: Checkout LiteOS build source
         uses: actions/checkout@v4
         with:
           ref: zenos-liteos
-
-      - name: Enable QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Install tools
+      - name: Install ISO build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            squashfs-tools xorriso grub-pc-bin \
-            grub-efi-amd64-bin grub-common mtools \
-            cpio qemu-utils parted e2fsprogs \
-            dosfstools util-linux file awscli
-
-      - name: Enable Docker
+          sudo apt-get install -y docker.io squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools cpio file
+      - name: Start Docker
         run: sudo systemctl start docker
-
-      - name: Build ISO
+      - name: Build ISO without virtual disks
         env:
           DOCKER_PLATFORM: linux/amd64
           BUILD_VDISK: "0"
         run: sudo -E ./build-iso.sh
-
       - name: Verify ISO
         run: |
           test -s output/LiteOS.iso
           file output/LiteOS.iso
-          sha256sum output/LiteOS.iso > output/LiteOS.iso.sha256
-
-      - name: Upload ISO to Cloudflare R2
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-        run: |
-          aws s3 cp output/LiteOS.iso \
-            "s3://$R2_BUCKET/LiteOS.iso" \
-            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
-            --content-type "application/x-iso9660-image"
-
-          aws s3 cp output/LiteOS.iso.sha256 \
-            "s3://$R2_BUCKET/LiteOS.iso.sha256" \
-            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          xorriso -indev output/LiteOS.iso -toc >/dev/null
+          xorriso -indev output/LiteOS.iso -report_el_torito plain 2>&1 | grep -qi "El Torito"
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteOS-ISO-${{ github.run_number }}
+          path: output/LiteOS.iso
+          if-no-files-found: error
+          compression-level: 0
