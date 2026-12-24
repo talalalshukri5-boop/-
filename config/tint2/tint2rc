@@ -1,0 +1,27 @@
+# LiteOS - ChromeOS Style Shelf (tint2)
+panel_items = L:T:S:C
+panel_size = 96% 44
+panel_margin = 0 8
+panel_padding = 8 4 8
+panel_background_id = 1
+panel_position = bottom center horizontal
+panel_layer = top
+panel_monitor = all
+
+# Background 1: Dark Translucent Pill
+rounded = 22
+border_width = 1
+background_color = #0f172a 90
+border_color = #94a3b8 35
+
+# Launcher
+launcher_padding = 8 4 8
+launcher_icon_size = 24
+launcher_item_app = /usr/share/applications/pcmanfm.desktop
+launcher_item_app = /usr/share/applications/xterm.desktop
+
+# Clock
+time1_format = %H:%M
+time1_font = Sans Bold 10
+clock_font_color = #f8fafc 100
+clock_padding = 8 0

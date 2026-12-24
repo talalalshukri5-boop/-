@@ -1,0 +1,5 @@
+configuration { modi: "drun,run,window"; show-icons: true; }
+* { bg: #0f172a; fg: #f8fafc; accent: #38bdf8; }
+window { background-color: @bg; border: 2px; border-color: @accent; }
+listview { lines: 8; }
+element selected { background-color: @accent; text-color: #0f172a; }

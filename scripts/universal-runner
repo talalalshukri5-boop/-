@@ -1,0 +1,30 @@
+#!/bin/bash
+# Universal App Runner (.exe / .deb / .AppImage)
+
+FILE="$1"
+
+if [ -z "$FILE" ]; then
+    FILE=$(yad --file --title="LiteOS - اختر ملف للتشغيل (.exe / .deb / .AppImage)" --width=500 --height=400 2>/dev/null)
+fi
+
+[ -z "$FILE" ] && exit 0
+
+EXT="${FILE##*.}"
+EXT_LOWER=$(echo "$EXT" | tr '[:upper:]' '[:lower:]')
+
+case "$EXT_LOWER" in
+    exe)
+        yad --info --text="جاري تشغيل برنامج ويندوز عبر Wine...\n$FILE" --timeout=2 --no-buttons 2>/dev/null &
+        exec wine "$FILE"
+        ;;
+    deb)
+        /usr/local/bin/install-deb "$FILE"
+        ;;
+    appimage)
+        chmod +x "$FILE"
+        exec "$FILE"
+        ;;
+    *)
+        yad --error --text="صيغة غير مدعومة: .$EXT_LOWER\nالصيغ المدعومة: .exe, .deb, .AppImage" 2>/dev/null
+        ;;
+esac

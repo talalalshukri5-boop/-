@@ -1,0 +1,9 @@
+#!/bin/sh
+# Print exact PCI/USB IDs to help select the right driver/firmware.
+echo "=== LiteOS hardware report ==="
+uname -a
+if command -v lspci >/dev/null 2>&1; then lspci -nnk; fi
+if command -v lsusb >/dev/null 2>&1; then lsusb; fi
+if command -v rfkill >/dev/null 2>&1; then rfkill list; fi
+echo "=== relevant kernel messages ==="
+dmesg 2>/dev/null | grep -Ei 'firmware|amdgpu|radeon|broadcom|brcm|b43|wl|wifi|wlan|bluetooth|drm|gpu' | tail -n 160

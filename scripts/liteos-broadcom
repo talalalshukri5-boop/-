@@ -1,0 +1,27 @@
+#!/bin/sh
+# Select proprietary wl only for PCI IDs supported by Broadcom STA; otherwise
+# leave the in-kernel b43/brcmsmac/brcmfmac drivers available.
+set -eu
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+WL_IDS='4311 4312 4313 4315 4727 4328 4329 432a 432b 432c 432d 4365 0576 4353 4357 4358 4359 4331 43a0 4360 43b1'
+FOUND_WL=0
+for dev in /sys/bus/pci/devices/*; do
+    [ -r "$dev/vendor" ] && [ -r "$dev/device" ] || continue
+    vendor=$(cat "$dev/vendor" 2>/dev/null || true)
+    device=$(cat "$dev/device" 2>/dev/null || true)
+    [ "$vendor" = '0x14e4' ] || continue
+    id=${device#0x}
+    for supported in $WL_IDS; do
+        if [ "$id" = "$supported" ]; then FOUND_WL=1; break; fi
+    done
+    [ "$FOUND_WL" -eq 1 ] && break
+done
+if [ "$FOUND_WL" -eq 1 ] && modprobe -n wl >/dev/null 2>&1; then
+    modprobe -r b43 b43legacy brcmsmac bcma ssb 2>/dev/null || true
+    modprobe wl 2>/dev/null || true
+    exit 0
+fi
+# Open drivers remain the fallback for chips not supported by wl.
+modprobe brcmfmac 2>/dev/null || true
+modprobe brcmsmac 2>/dev/null || true
+modprobe b43 2>/dev/null || true

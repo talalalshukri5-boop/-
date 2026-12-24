@@ -1,0 +1,29 @@
+#!/bin/bash
+# Simple .deb installer for Alpine/Non-Debian Linux
+
+DEB_FILE="$1"
+if [ -z "$DEB_FILE" ] || [ ! -f "$DEB_FILE" ]; then
+    echo "Usage: install-deb <file.deb>"
+    exit 1
+fi
+
+echo "[LiteOS] جاري فك وتثبيت الحزمة: $DEB_FILE ..."
+TMP_DIR=$(mktemp -d)
+cp "$DEB_FILE" "$TMP_DIR/pkg.deb"
+cd "$TMP_DIR" || exit 1
+
+ar x pkg.deb
+DATA_TAR=$(ls data.tar.* 2>/dev/null | head -n 1)
+
+if [ -n "$DATA_TAR" ]; then
+    tar -xf "$DATA_TAR" -C /
+    echo "[LiteOS] تم تثبيت الحزمة بنجاح!"
+    if command -v yad >/dev/null 2>&1 && [ -n "$DISPLAY" ]; then
+        yad --info --text="تم تثبيت الحزمة بنجاح:\n$DEB_FILE" 2>/dev/null
+    fi
+else
+    echo "[LiteOS] خطأ: لم يتم العثور على data.tar داخل ملف .deb"
+    exit 1
+fi
+
+rm -rf "$TMP_DIR"

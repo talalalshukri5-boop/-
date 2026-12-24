@@ -1,0 +1,18 @@
+#!/bin/bash
+# Toggle between Limbo Lite Mode and Real Hardware Full Mode
+
+STATE_FILE="/tmp/liteos_mode"
+if [ ! -f "$STATE_FILE" ]; then
+    echo "lite" > "$STATE_FILE"
+fi
+
+CURRENT=$(cat "$STATE_FILE")
+if [ "$CURRENT" = "lite" ]; then
+    echo "full" > "$STATE_FILE"
+    sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+    yad --info --text="تم التبديل إلى الوضع الكامل (Full Mode)" --timeout=2 --no-buttons 2>/dev/null
+else
+    echo "lite" > "$STATE_FILE"
+    sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+    yad --info --text="تم التبديل إلى وضع التوفير (Limbo Lite Mode) - تم تحرير الرام!" --timeout=2 --no-buttons 2>/dev/null
+fi

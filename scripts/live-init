@@ -1,0 +1,91 @@
+#!/bin/sh
+# Initramfs init: boot either a Ventoy/USB ISO (SquashFS overlay) or a vDisk root.
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || { mkdir -p /dev; mount -t tmpfs tmpfs /dev; }
+mkdir -p /proc /sys /run /newroot /cdrom /lower /upper /work
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+[ -c /dev/console ] || mknod -m 600 /dev/console c 5 1
+[ -c /dev/null ] || mknod /dev/null c 1 3
+
+# Load common storage, USB, ISO and live-filesystem modules (ignore absent modules).
+for m in loop squashfs overlay isofs iso9660 ext4 vfat fat usbcore xhci_pci ehci_pci uhci_hcd usb_storage uas sd_mod sr_mod virtio virtio_pci virtio_blk nvme ahci \
+          drm drm_kms_helper radeon amdgpu i915 nouveau nvidia \
+          r8169 r8168 e1000e tg3 ath9k ath10k_pci iwlwifi \
+          btusb bluetooth snd_hda_intel snd_hda_codec_realtek snd_hda_codec_generic \
+          i2c_hid hid_multitouch psmouse rtsx_pci_sdmmc; do
+    modprobe "$m" 2>/dev/null || true
+done
+# Choose wl only when the PCI ID is supported and wl.ko exists; otherwise use in-kernel drivers.
+/sbin/liteos-broadcom 2>/dev/null || true
+
+ROOTSPEC=""
+for arg in $(cat /proc/cmdline); do case "$arg" in root=*) ROOTSPEC=${arg#root=};; esac; done
+
+# First support installed vDisk images: root=LABEL=LITEOS (or another explicit root=).
+if [ -n "$ROOTSPEC" ] && [ "$ROOTSPEC" != "/dev/ram0" ] && [ "$ROOTSPEC" != "live" ]; then
+    # BusyBox mount may not resolve LABEL= itself, so probe ext4 block devices.
+    if [ "${ROOTSPEC#LABEL=}" != "$ROOTSPEC" ]; then
+        LABEL=${ROOTSPEC#LABEL=}
+        i=0
+        while [ $i -lt 20 ] && [ ! -x /newroot/sbin/init ]; do
+            for dev in /dev/sd* /dev/vd* /dev/nvme*n* /dev/mmcblk*p*; do
+                [ -b "$dev" ] || continue
+                mount -t ext4 -o rw "$dev" /newroot 2>/dev/null || continue
+                if [ -x /newroot/sbin/init ]; then break; fi
+                umount /newroot 2>/dev/null || true
+            done
+            [ -x /newroot/sbin/init ] || { sleep 1; i=$((i+1)); }
+        done
+    else
+        i=0
+        while [ $i -lt 20 ]; do
+            if mount -o rw "$ROOTSPEC" /newroot 2>/dev/null; then break; fi
+            sleep 1; i=$((i+1))
+        done
+    fi
+    if [ -x /newroot/sbin/init ]; then
+        mount -t devtmpfs devtmpfs /newroot/dev 2>/dev/null || true
+        mkdir -p /newroot/proc /newroot/sys /newroot/run
+        mount -t proc proc /newroot/proc
+        mount -t sysfs sysfs /newroot/sys
+        exec switch_root /newroot /sbin/init
+    fi
+fi
+
+# Live ISO: scan optical and USB/virtual block devices for /live/filesystem.squashfs.
+# Load modules declared by the installed rootfs as well; absent modules are harmless.
+if [ -r /etc/modules-load.d/liteos.conf ]; then
+    while read -r m; do [ -n "$m" ] && modprobe "$m" 2>/dev/null || true; done < /etc/modules-load.d/liteos.conf
+fi
+
+FOUND=""
+for dev in /dev/sr* /dev/sd* /dev/vd* /dev/nvme*n* /dev/mmcblk*p*; do
+    [ -b "$dev" ] || continue
+    if mount -t iso9660 -o ro "$dev" /cdrom 2>/dev/null; then
+        if [ -f /cdrom/live/filesystem.squashfs ]; then FOUND=/cdrom; break; fi
+        umount /cdrom 2>/dev/null || true
+    fi
+    # Also support a USB partition containing the extracted live directory.
+    if mount -o ro "$dev" /cdrom 2>/dev/null; then
+        if [ -f /cdrom/live/filesystem.squashfs ]; then FOUND=/cdrom; break; fi
+        umount /cdrom 2>/dev/null || true
+    fi
+done
+
+if [ -z "$FOUND" ]; then
+    echo "LiteOS: could not find live/filesystem.squashfs or a root= disk."
+    echo "Check that the ISO is booted by Ventoy and the kernel has USB/storage drivers."
+    exec sh
+fi
+
+mount -t squashfs -o loop,ro "$FOUND/live/filesystem.squashfs" /lower || exec sh
+mount -t tmpfs -o mode=0755 tmpfs /upper
+mkdir -p /upper/upper /upper/work
+mount -t overlay overlay -o lowerdir=/lower,upperdir=/upper/upper,workdir=/upper/work /newroot || exec sh
+mkdir -p /newroot/dev /newroot/proc /newroot/sys /newroot/run
+mount --move /dev /newroot/dev
+mount --move /proc /newroot/proc
+mount --move /sys /newroot/sys
+exec switch_root /newroot /sbin/init
