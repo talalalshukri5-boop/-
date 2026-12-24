@@ -1,0 +1,48 @@
+name: Build LiteOS Copilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            platform: linux/amd64
+            build_vdisk: "1"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout LiteOS build branch
+        uses: actions/checkout@v4
+        with:
+          ref: zenos-liteos
+      - name: Enable QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y docker.io squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools cpio qemu-utils parted e2fsprogs dosfstools util-linux file
+      - name: Enable Docker
+        run: sudo systemctl start docker
+      - name: Build LiteOS
+        env:
+          DOCKER_PLATFORM: ${{ matrix.platform }}
+          BUILD_VDISK: ${{ matrix.build_vdisk }}
+          LITEOS_DISK_SIZE_MB: "4096"
+        run: sudo -E ./build-iso.sh
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiteOS-${{ matrix.arch }}-${{ github.run_number }}
+          path: |
+            output/LiteOS.iso
+            output/LiteOS.img
+            output/LiteOS.vhd
+          if-no-files-found: error
+          compression-level: 0
