@@ -27,11 +27,19 @@ jobs:
           BUILD_VDISK: "0"
         run: sudo -E ./build-iso.sh
       - name: Verify ISO
+        env:
+          MAX_ISO_SIZE_BYTES: "10737418240"
         run: |
           test -s output/LiteOS.iso
           file output/LiteOS.iso
           xorriso -indev output/LiteOS.iso -toc >/dev/null
           xorriso -indev output/LiteOS.iso -report_el_torito plain 2>&1 | grep -qi "El Torito"
+          ISO_SIZE=$(stat -c%s output/LiteOS.iso)
+          printf 'LiteOS.iso size: %s bytes (%.2f GiB)\n' "$ISO_SIZE" "$(awk -v s="$ISO_SIZE" 'BEGIN { print s/1073741824 }')"
+          if [ "$ISO_SIZE" -gt "$MAX_ISO_SIZE_BYTES" ]; then
+            echo "::error::LiteOS.iso exceeds the 10 GiB limit"
+            exit 1
+          fi
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
