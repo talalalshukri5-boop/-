@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 IMAGE_NAME=liteos-rootfs:build
 DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/amd64}"
+MAX_ISO_SIZE_BYTES="${MAX_ISO_SIZE_BYTES:-2000000000}"
 WORK="$ROOT/output"
 ROOTFS="$WORK/rootfs"
 ISO_TREE="$WORK/iso"
@@ -48,7 +49,7 @@ if [ -d "$ROOTFS/usr/share/locale" ]; then
 fi
 
 mksquashfs "$ROOTFS" "$ISO_TREE/live/filesystem.squashfs" \
-  -comp xz -Xbcj x86 -b 1M -Xdict-size 1M -noappend -no-exports -no-recovery -processors 0
+  -comp xz -Xbcj x86 -b 1M -Xdict-size 1M -noappend -no-exports -no-recovery
 
 cat > "$ISO_TREE/boot/grub/grub.cfg" <<'GRUB'
 set timeout=5
@@ -69,6 +70,13 @@ GRUB
 
 echo '[4/6] Creating hybrid BIOS/UEFI ISO...'
 grub-mkrescue -o "$WORK/LiteOS.iso" "$ISO_TREE"
+ISO_SIZE=$(stat -c%s "$WORK/LiteOS.iso")
+printf 'LiteOS.iso size: %s bytes (%.2f GB)\n' \
+  "$ISO_SIZE" "$(awk -v s="$ISO_SIZE" 'BEGIN { print s/1000000000 }')"
+if [ "$ISO_SIZE" -gt "$MAX_ISO_SIZE_BYTES" ]; then
+  echo "LiteOS.iso exceeds the ${MAX_ISO_SIZE_BYTES}-byte size limit" >&2
+  exit 1
+fi
 
 if [ "${BUILD_VDISK:-1}" = "1" ]; then
   echo '[5/6] Creating raw IMG and fixed VHD...'
