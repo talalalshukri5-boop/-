@@ -30,7 +30,25 @@ scripts/build-initramfs.sh "$ROOTFS" "$WORK/initramfs-liteos.gz"
 cp "$WORK/initramfs-liteos.gz" "$ISO_TREE/boot/initramfs-liteos"
 
 echo '[3/6] Compressing minimal root filesystem...'
-mksquashfs "$ROOTFS" "$ISO_TREE/live/filesystem.squashfs" -comp xz -b 1M -noappend
+find "$ROOTFS/var/cache" "$ROOTFS/var/log" "$ROOTFS/tmp" "$ROOTFS/root/.cache" \
+  -mindepth 1 -delete 2>/dev/null || true
+rm -rf \
+  "$ROOTFS/usr/share/doc" \
+  "$ROOTFS/usr/share/man" \
+  "$ROOTFS/usr/share/info" \
+  "$ROOTFS/var/cache/apk" \
+  "$ROOTFS/root/.cache" \
+  "$ROOTFS/tmp"/*
+mkdir -p "$ROOTFS/tmp"
+
+# Keep locale data only for C and the US-en locale so the base system stays small.
+if [ -d "$ROOTFS/usr/share/locale" ]; then
+  find "$ROOTFS/usr/share/locale" -mindepth 1 -maxdepth 1 \
+    ! -name C ! -name C.UTF-8 ! -name en ! -name en_US -exec rm -rf {} +
+fi
+
+mksquashfs "$ROOTFS" "$ISO_TREE/live/filesystem.squashfs" \
+  -comp xz -Xbcj x86 -b 1M -Xdict-size 1M -noappend -no-exports -no-recovery -processors 0
 
 cat > "$ISO_TREE/boot/grub/grub.cfg" <<'GRUB'
 set timeout=5

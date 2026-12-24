@@ -8,7 +8,7 @@ RUN printf '%s\n' \
   'https://dl-cdn.alpinelinux.org/alpine/v3.25/community' > /etc/apk/repositories && \
   apk add --no-cache \
     alpine-base bash busybox busybox-extras \
-    linux-lts linux-firmware \
+    linux-lts \
     e2fsprogs dosfstools util-linux squashfs-tools kmod \
     dhcpcd iproute2 iputils iw wireless-tools wpa_supplicant bluez \
     ca-certificates nano less file pciutils usbutils \
